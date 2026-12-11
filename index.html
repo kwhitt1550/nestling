@@ -221,7 +221,8 @@ async function start(){
   const cfg=window.NESTLING_FIREBASE;
   if(!window.firebase||!cfg||!cfg.apiKey){status('Setup is not finished: the Firebase settings are missing.');babiesReady=true;render();return}
   firebase.initializeApp(cfg);D=firebase.firestore();
-  try{await D.enablePersistence({synchronizeTabs:true})}catch{}
+  if(/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)&&'ontouchend' in document||/iPhone|iPad|iPod/.test(navigator.userAgent))D.settings({experimentalForceLongPolling:true,merge:true});
+  try{await D.enablePersistence()}catch{}
   const A=firebase.auth();
   try{await A.getRedirectResult()}catch(e){status('Sign-in did not finish. Try again.')}
   A.onAuthStateChanged(async u=>{
