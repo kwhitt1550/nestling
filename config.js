@@ -2,7 +2,7 @@
 // access is controlled by the Firestore security rules in firestore.rules.
 window.NESTLING_FIREBASE = {
   apiKey: "AIzaSyAvAJNkrz3O0h_AGpjqXBjr4jIPCsZFJWE",
-  authDomain: "nestling-baby.firebaseapp.com",
+  authDomain: "kwhitt1550.github.io",
   projectId: "nestling-baby",
   storageBucket: "nestling-baby.firebasestorage.app",
   messagingSenderId: "382329128229",
