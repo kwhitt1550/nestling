@@ -1,0 +1,20 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function onList() {
+      return signedIn() && request.auth.token.email.lower() in
+        get(/databases/$(database)/documents/config/access).data.emails;
+    }
+    match /config/access {
+      allow read: if onList();
+      allow update: if signedIn() && request.auth.token.email.lower() == resource.data.owner
+                    && request.resource.data.owner == resource.data.owner;
+    }
+    match /babies/{doc=**} { allow read, write: if onList(); }
+    match /users/{uid} {
+      allow read: if onList();
+      allow write: if onList() && request.auth.uid == uid;
+    }
+  }
+}
