@@ -235,7 +235,7 @@ async function start(){
       if(babies.length&&!baby())pick(babies[0].id);else render()},e=>{clearTimeout(slow);if(e&&e.code==='permission-denied'){denied=true;status('')}else status("Couldn't load your logbook.");babiesReady=true;render()});
   });
 }
-async function signIn(){const A=firebase.auth(),p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;try{if(standalone)await A.signInWithRedirect(p);else await A.signInWithPopup(p)}catch(e){if(e&&/popup/.test(e.code||''))await A.signInWithRedirect(p);else toast('Sign-in failed. Try again.')}}
+async function signIn(){const A=firebase.auth(),p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});try{await A.signInWithPopup(p)}catch(e){if(e&&/popup/.test(e.code||''))await A.signInWithRedirect(p);else toast('Sign-in failed. Try again.')}}
 function pick(id){
   if(id===bid&&subs.length)return render();
   subs.forEach(u=>u());subs=[];months={};timer={};timerReady=false;growth=[];records=[];miles=[];
