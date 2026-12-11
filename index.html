@@ -222,7 +222,6 @@ async function start(){
   if(!window.firebase||!cfg||!cfg.apiKey){status('Setup is not finished: the Firebase settings are missing.');babiesReady=true;render();return}
   firebase.initializeApp(cfg);D=firebase.firestore();
   if(/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)&&'ontouchend' in document||/iPhone|iPad|iPod/.test(navigator.userAgent))D.settings({experimentalForceLongPolling:true,merge:true});
-  try{await D.enablePersistence()}catch{}
   const A=firebase.auth();
   try{await A.getRedirectResult()}catch(e){status('Sign-in did not finish. Try again.')}
   A.onAuthStateChanged(async u=>{
@@ -544,6 +543,10 @@ setInterval(()=>{
 },1000);
 setInterval(()=>{if(!$('#ov').classList.contains('open'))render()},60000);
 draw();
+(()=>{let y0=null,pull=0;const ind=document.createElement('div');ind.id='ptr';ind.textContent='Pull to refresh';ind.style.cssText='position:fixed;top:0;left:0;right:0;text-align:center;font:600 13px system-ui;color:#fff;background:#5848d0;padding:8px;transform:translateY(-100%);transition:transform .15s;z-index:9999;padding-top:max(8px,env(safe-area-inset-top))';document.body.appendChild(ind);
+addEventListener('touchstart',e=>{y0=(scrollY<=0&&!document.querySelector('.ov.open,#ov.open'))?e.touches[0].clientY:null;pull=0},{passive:true});
+addEventListener('touchmove',e=>{if(y0==null)return;pull=e.touches[0].clientY-y0;if(pull>10){ind.style.transform=`translateY(${Math.min(0,-100+pull)}%)`;ind.textContent=pull>90?'Release to refresh':'Pull to refresh'}},{passive:true});
+addEventListener('touchend',()=>{if(y0!=null&&pull>90){ind.textContent='Refreshing…';ind.style.transform='translateY(0)';setTimeout(()=>location.reload(),150)}else ind.style.transform='translateY(-100%)';y0=null;pull=0},{passive:true});})();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 start().catch(()=>{status('Could not start saving.');babiesReady=true;render()});
 }
