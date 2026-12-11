@@ -256,10 +256,10 @@ async function saveEvent(body,old){
   if(!D||!authed)return toast('Sign in to save.');
   const k=mkey(body.t);body.by=old?.by??uid??null;body.at=Date.now();
   try{const id=old?.id||D.collection(`babies/${bid}/${k}`).doc().id;
-    if(old&&old.key!==k)await D.doc(`babies/${bid}/${old.key}/${old.id}`).delete();
-    await D.doc(`babies/${bid}/${k}/${id}`).set(body);ensureMonth(k);return true}catch(e){err(e);return false}
+    if(old&&old.key!==k)D.doc(`babies/${bid}/${old.key}/${old.id}`).delete().catch(err);
+    D.doc(`babies/${bid}/${k}/${id}`).set(body).catch(err);ensureMonth(k);return true}catch(e){err(e);return false}
 }
-async function saveIn(col,body,old){if(!D)return false;try{const ref=old?D.doc(`babies/${bid}/${col}/${old.id}`):D.collection(`babies/${bid}/${col}`).doc();body.by=old?.by??uid??null;await ref.set(body);return true}catch(e){err(e);return false}}
+async function saveIn(col,body,old){if(!D)return false;try{const ref=old?D.doc(`babies/${bid}/${col}/${old.id}`):D.collection(`babies/${bid}/${col}`).doc();body.by=old?.by??uid??null;ref.set(body).catch(err);return true}catch(e){err(e);return false}}
 async function delIn(path){try{await D.doc(path).delete();return true}catch(e){err(e);return false}}
 let tq=Promise.resolve(),tLocal=0;
 function setTimer(t){if(!D)return Promise.resolve();const body={};for(const k of['sleep','feed','pump'])body[k]=t[k]??null;body.at=tLocal=Date.now();const path=`babies/${bid}/state/timer`;tq=tq.then(async()=>{for(let i=0;i<3;i++){try{await D.doc(path).set(body);return}catch(e){if(i===2||!['unavailable','resource_exhausted','resource-exhausted'].includes(e&&e.code)){toast('Timer not saved ('+((e&&e.code)||'error')+'). Try again.');return}await new Promise(r=>setTimeout(r,600*(i+1)))}}});return tq}
