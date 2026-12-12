@@ -207,7 +207,8 @@ const clip=(a,b,s,e)=>Math.max(0,Math.min(b,e)-Math.max(a,s));
 /* ---------- state ---------- */
 let D=null,uid=null,me=null,canWrite=true,access=null;
 let babies=[],babiesReady=false,months={},timer={},timerReady=false,growth=[],records=[],miles=[],subs=[];
-let viewDay=mid(Date.now()),gMetric='w',names={};
+let viewDay=mid(Date.now()),gMetric='w',names={},tlF='all';
+const TLF=[['all','All',null],['feed','Feeds',['breast','bottle','solids']],['pump','Pump',['pump']],['diaper','Diaper',['diaper']],['health','Health',['temp','med','symptom']],['note','Notes',['note']]];
 const baby=()=>babies.find(b=>b.id===bid);
 const toast=(m)=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2600)};
 const status=m=>{$('#status').textContent=m||''};
@@ -334,7 +335,7 @@ function vToday(){
   <div class="totals"><div class="tot"><b>${st.feeds}</b><span>feeds</span></div><div class="tot"><b>${st.ml?U8.v(st.ml):Math.round(st.bm)+'m'}</b><span>${st.ml?'bottle':'nursing'}</span></div><div class="tot"><b>${st.wet}</b><span>pees</span></div><div class="tot"><b>${st.dirty}</b><span>poops</span></div></div>
   <div class="legend"><span><i style="background:var(--feed)"></i>Feed</span><span><i style="background:var(--diaper)"></i>Diaper</span><span><i style="background:var(--health)"></i>Health</span></div></div>
   <div class="card"><h2>Log</h2><div class="quick">${q.map(([t,l,i])=>`<button class="qb ${t==='sleepbtn'&&timer.sleep?'on':''}" data-act="${t==='sleepbtn'?'sleepbtn':t==='more'?'more':'log'}" data-type="${t}" style="${t!=='sleepbtn'&&t!=='more'?`color:var(--${T[t].c})`:''}"><span style="color:var(--${t==='sleepbtn'?'sleep':t==='more'?'note':T[t].c})">${ic(i)}</span><span style="color:${t==='sleepbtn'&&timer.sleep?'#fff':'var(--ink)'}">${l}</span></button>`).join('')}</div></div>
-  <div class="card"><h2>${isToday?"Today's":'That day’s'} timeline</h2>${dayEv.length?`<ul class="tl">${dayEv.map(item).join('')}</ul>`:`<p class="empty">Nothing logged ${isToday?'yet today':'that day'}. Use the buttons above.</p>`}</div>`;
+  <div class="card"><h2>${isToday?"Today's":'That day’s'} timeline</h2>${dayEv.length?`<div class="seg" role="group" aria-label="Filter timeline">${TLF.filter(([k,,ts])=>!ts||dayEv.some(e=>ts.includes(e.type))||k===tlF).map(([k,l,ts])=>`<button type="button" data-act="tlf" data-f="${k}" aria-pressed="${tlF===k}">${l} ${ts?dayEv.filter(e=>ts.includes(e.type)).length:dayEv.length}</button>`).join('')}</div>`:''}${(()=>{const ts=(TLF.find(x=>x[0]===tlF)||TLF[0])[2],fe=ts?dayEv.filter(e=>ts.includes(e.type)):dayEv;return fe.length?`<ul class="tl">${fe.map(item).join('')}</ul>`:dayEv.length?`<p class="empty">Nothing of this kind ${isToday?'yet today':'that day'}.</p>`:`<p class="empty">Nothing logged ${isToday?'yet today':'that day'}. Use the buttons above.</p>`})()}</div>`;
 }
 function item(e){const t=T[e.type]||T.note;return`<li data-act="edit" data-id="${esc(e.id)}" data-key="${esc(e.key)}"><span class="tm">${tm(e.t)}</span><span class="dot" style="background:var(--${t.c})">${ic(t.i)}</span><span class="what"><b>${t.l}${fever(e)?'<span class="flag">Fever</span>':''}</b><span>${esc(summary(e))}${e.note?' · '+esc(e.note):''}${esc(byName(e.by))}</span></span></li>`}
 function vTrends(){
@@ -499,6 +500,7 @@ document.addEventListener('click',async ev=>{
   const el=ev.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
   if(a==='tab'){tab=el.dataset.tab;ls.set('tab',tab);render();scrollTo(0,0)}
   else if(a==='pick')pick(el.dataset.id);
+  else if(a==='tlf'){tlF=el.dataset.f||'all';render()}
   else if(a==='day'){const n=+el.dataset.n,nd=addDays(viewDay,n);if(nd<=mid(Date.now())){viewDay=nd;render()}}
   else if(a==='log'){if(!canWrite)return toast('You can view this logbook but not change it.');logSheet(el.dataset.type)}
   else if(a==='more')moreSheet();
