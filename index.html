@@ -56,7 +56,7 @@ main{max-width:760px;margin:0 auto;padding:16px max(4vw,14px)}
 .sv{border-radius:16px;padding:10px 14px;background:var(--bg);border:1px solid var(--line)}
 .sv b{display:block;font-size:22px;font-weight:800;line-height:1.15;white-space:nowrap}
 .sv span{font-size:14px;color:var(--mute)}
-.totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.totals{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:14px}
 .tot{text-align:center;padding:8px 4px;border-radius:14px;background:var(--bg)}
 .tot b{display:block;font-size:20px;font-weight:800;white-space:nowrap}
 .tot span{font-size:13px;color:var(--mute)}
@@ -282,11 +282,11 @@ function summary(e){switch(e.type){
  case'symptom':return[e.text,e.severity].filter(Boolean).join(' · ');
  default:return e.text||''}}
 const fever=e=>e.type==='temp'&&e.c>=38;
-function dayStats(d0){const d1=addDays(d0,1),ev=events();let feeds=0,ml=0,bm=0,sl=0,wet=0,dirty=0;
+function dayStats(d0){const d1=addDays(d0,1),ev=events();let feeds=0,ml=0,bm=0,sl=0,wet=0,dirty=0,pml=0,pumps=0;
  for(const e of ev){if(e.type==='sleep'){sl+=clip(e.t,e.end||Date.now(),d0,d1);continue}if(e.t<d0||e.t>=d1)continue;
-  if(FEEDS.includes(e.type))feeds++;if(e.type==='bottle')ml+=e.ml||0;if(e.type==='breast')bm+=((e.l||0)+(e.r||0))/60;
+  if(FEEDS.includes(e.type))feeds++;if(e.type==='bottle')ml+=e.ml||0;if(e.type==='pump'){pumps++;pml+=e.ml||0}if(e.type==='breast')bm+=((e.l||0)+(e.r||0))/60;
   if(e.type==='diaper'){if(/wet|both/i.test(e.kind))wet++;if(/dirty|both/i.test(e.kind))dirty++}}
- return{feeds,ml,bm,sl,wet,dirty}}
+ return{feeds,ml,bm,sl,wet,dirty,pml,pumps}}
 
 /* ---------- views ---------- */
 function draw(){
@@ -332,10 +332,10 @@ function vToday(){
   <div class="hero">${ring(d0)}<div class="since">
    <div class="sv"><b data-since="${lastFeed?lastFeed.t:''}">${lastFeed?dur(Date.now()-lastFeed.t):'—'}</b><span>since last feed</span></div>
    <div class="sv"><b data-since="${lastDiaper?lastDiaper.t:''}">${lastDiaper?dur(Date.now()-lastDiaper.t):'—'}</b><span>since diaper</span></div></div></div>
-  <div class="totals"><div class="tot"><b>${st.feeds}</b><span>feeds</span></div><div class="tot"><b>${st.ml?U8.v(st.ml):Math.round(st.bm)+'m'}</b><span>${st.ml?'bottle':'nursing'}</span></div><div class="tot"><b>${st.wet}</b><span>pees</span></div><div class="tot"><b>${st.dirty}</b><span>poops</span></div></div>
+  <div class="totals"><div class="tot"><b>${st.feeds}</b><span>feeds</span></div><div class="tot"><b>${st.ml?U8.v(st.ml):Math.round(st.bm)+'m'}</b><span>${st.ml?'bottle':'nursing'}</span></div><div class="tot"><b>${U8.v(st.pml)}</b><span>pumped</span></div><div class="tot"><b>${st.wet}</b><span>pees</span></div><div class="tot"><b>${st.dirty}</b><span>poops</span></div></div>
   <div class="legend"><span><i style="background:var(--feed)"></i>Feed</span><span><i style="background:var(--diaper)"></i>Diaper</span><span><i style="background:var(--health)"></i>Health</span></div></div>
   <div class="card"><h2>Log</h2><div class="quick">${q.map(([t,l,i])=>`<button class="qb ${t==='sleepbtn'&&timer.sleep?'on':''}" data-act="${t==='sleepbtn'?'sleepbtn':t==='more'?'more':'log'}" data-type="${t}" style="${t!=='sleepbtn'&&t!=='more'?`color:var(--${T[t].c})`:''}"><span style="color:var(--${t==='sleepbtn'?'sleep':t==='more'?'note':T[t].c})">${ic(i)}</span><span style="color:${t==='sleepbtn'&&timer.sleep?'#fff':'var(--ink)'}">${l}</span></button>`).join('')}</div></div>
-  <div class="card"><h2>${isToday?"Today's":'That day’s'} timeline</h2>${dayEv.length?`<div class="seg" role="group" aria-label="Filter timeline">${TLF.filter(([k,,ts])=>!ts||dayEv.some(e=>ts.includes(e.type))||k===tlF).map(([k,l,ts])=>`<button type="button" data-act="tlf" data-f="${k}" aria-pressed="${tlF===k}">${l} ${ts?dayEv.filter(e=>ts.includes(e.type)).length:dayEv.length}</button>`).join('')}</div>`:''}${(()=>{const ts=(TLF.find(x=>x[0]===tlF)||TLF[0])[2],fe=ts?dayEv.filter(e=>ts.includes(e.type)):dayEv;return fe.length?`<ul class="tl">${fe.map(item).join('')}</ul>`:dayEv.length?`<p class="empty">Nothing of this kind ${isToday?'yet today':'that day'}.</p>`:`<p class="empty">Nothing logged ${isToday?'yet today':'that day'}. Use the buttons above.</p>`})()}</div>`;
+  <div class="card"><h2>${isToday?"Today's":'That day’s'} timeline</h2>${dayEv.length?`<div class="seg" role="group" aria-label="Filter timeline">${TLF.filter(([k,,ts])=>!ts||dayEv.some(e=>ts.includes(e.type))||k===tlF).map(([k,l,ts])=>`<button type="button" data-act="tlf" data-f="${k}" aria-pressed="${tlF===k}">${l} ${ts?dayEv.filter(e=>ts.includes(e.type)).length:dayEv.length}</button>`).join('')}</div>`:''}${(()=>{const ts=(TLF.find(x=>x[0]===tlF)||TLF[0])[2],fe=ts?dayEv.filter(e=>ts.includes(e.type)):dayEv;return fe.length?`${tlF==='pump'?`<p class="sub">${st.pumps} pump${st.pumps===1?'':'s'} · <b>${U8.v(st.pml)}</b> total</p>`:''}<ul class="tl">${fe.map(item).join('')}</ul>`:dayEv.length?`<p class="empty">Nothing of this kind ${isToday?'yet today':'that day'}.</p>`:`<p class="empty">Nothing logged ${isToday?'yet today':'that day'}. Use the buttons above.</p>`})()}</div>`;
 }
 function item(e){const t=T[e.type]||T.note;return`<li data-act="edit" data-id="${esc(e.id)}" data-key="${esc(e.key)}"><span class="tm">${tm(e.t)}</span><span class="dot" style="background:var(--${t.c})">${ic(t.i)}</span><span class="what"><b>${t.l}${fever(e)?'<span class="flag">Fever</span>':''}</b><span>${esc(summary(e))}${e.note?' · '+esc(e.note):''}${esc(byName(e.by))}</span></span></li>`}
 function vTrends(){
@@ -352,7 +352,7 @@ function vTrends(){
   return`<div class="card"><h2>Last 7 days</h2>${past.some(s=>s.feeds||s.wet)?`<p class="sub">Average over the previous 6 full days: ${avg('feeds').toFixed(1)} feeds and ${(avg('wet')).toFixed(1)} pees a day.</p>`:''}
   <div class="week">${strips}<div class="hours"><span></span><div><span>12a</span><span>6a</span><span>12p</span><span>6p</span><span>12a</span></div></div></div>
   <div class="legend"><span><i style="background:var(--feed)"></i>Feed</span><span><i style="background:var(--diaper)"></i>Diaper</span></div></div>
-  ${bars('feeds',v=>v,'feed','Feeds per day')}${stats.some(s=>s.ml)?bars('ml',v=>v?U8.v(v):'—','feed','Bottle volume per day'):''}${bars('wet',v=>v,'diaper','Pees per day')}${bars('dirty',v=>v,'diaper','Poops per day')}${diaperLog()}`;
+  ${bars('feeds',v=>v,'feed','Feeds per day')}${stats.some(s=>s.ml)?bars('ml',v=>v?U8.v(v):'—','feed','Bottle volume per day'):''}${stats.some(s=>s.pml)?bars('pml',v=>v?U8.v(v):'—','feed','Pumped per day'):''}${bars('wet',v=>v,'diaper','Pees per day')}${bars('dirty',v=>v,'diaper','Poops per day')}${diaperLog()}`;
 }
 function diaperLog(){const b=baby(),now=mid(Date.now()),ds=events().filter(e=>e.type==='diaper').map(e=>e.t);let start=mid(Math.min(now,...ds));if(b&&b.dob&&b.dob>start)start=mid(b.dob);for(let m=now;m>=start;m=addDays(m,-28))ensureMonth(mkey(m));ensureMonth(mkey(start));const rows=[];for(let d=now;d>=start&&rows.length<120;d=addDays(d,-1)){const s=dayStats(d);rows.push(`<tr><td>${d===now?'Today':esc(new Date(d).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'}))}</td><td class="n">${s.wet}</td><td class="n">${s.dirty}</td></tr>`)}return`<div class="card"><h2>Diaper log</h2><p class="sub">Pees and poops each day. "Both" counts as one of each.</p><table><thead><tr><th>Day</th><th class="n">Pees</th><th class="n">Poops</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`}
 function vGrowth(){
