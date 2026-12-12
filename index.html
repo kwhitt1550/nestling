@@ -212,7 +212,7 @@ const TLF=[['all','All',null],['feed','Feeds',['breast','bottle','solids']],['pu
 const baby=()=>babies.find(b=>b.id===bid);
 const toast=(m)=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2600)};
 const status=m=>{$('#status').textContent=m||''};
-function events(){const out=[];for(const k in months)for(const e of months[k].docs.values())if(e.type!=='sleep')out.push(e);return out.sort((a,b)=>b.t-a.t)}
+function events(){const out=[];for(const k in months)for(const e of months[k].docs.values())if(e.type==='pump'&&e.end)out.push({...e,t:e.end,start:e.t});else if(e.type!=='sleep')out.push(e);return out.sort((a,b)=>b.t-a.t)}
 
 /* ---------- db wiring ---------- */
 let rq=0;const render=()=>{if(rq)return;rq=requestAnimationFrame(()=>{rq=0;draw()})};
@@ -411,7 +411,7 @@ function vMiles(){
 
 /* ---------- breastfeeding timer ---------- */
 const pumpSecs=p=>(p.acc||0)+(p.since?(Date.now()-p.since)/1000:0);
-async function pumpTap(){if(!timerReady)await new Promise(r=>setTimeout(r,1500));const now=Date.now();let p=timer.pump?{...timer.pump}:{acc:0,start:now,since:null};if(p.since){p.acc=Math.round((p.acc||0)+(now-p.since)/1000);p.since=null}else p.since=now;timer={...timer,pump:p};paintFeed();const tf=$('#sheet input[name=t]');if(tf&&!p.acc)tf.value=toLocalInput(p.start);const ef=$('#sheet input[name=end]');if(ef)ef.value=toLocalInput(now);await setTimer(timer)}
+async function pumpTap(){if(!timerReady)await new Promise(r=>setTimeout(r,1500));const now=Date.now();let p=timer.pump?{...timer.pump}:{acc:0,start:now,since:null};if(p.since){p.acc=Math.round((p.acc||0)+(now-p.since)/1000);p.since=null}else p.since=now;timer={...timer,pump:p};paintFeed();const tf=$('#sheet input[name=t]');if(tf)tf.value=toLocalInput(now);const mf=$('#sheet input[name=mins]');if(mf)mf.value=Math.round(pumpSecs(p)/60);await setTimer(timer)}
 const feedSecs=(f,s)=>(f[s.toLowerCase()]||0)+(f.side===s&&f.since?(Date.now()-f.since)/1000:0);
 async function feedTap(side){
   if(!timerReady)await new Promise(r=>setTimeout(r,1500));
@@ -425,7 +425,7 @@ async function feedDone(){
   if(l+r<5){timer={...timer,feed:null};await setTimer(timer);closeSheet();return}
   if(await saveEvent({type:'breast',t:f.start,end:Date.now(),l,r,last:f.last||null})){timer={...timer,feed:null};await setTimer(timer);closeSheet();toast('Feed saved')}
 }
-function paintFeed(){const f=timer.feed||{};for(const s of['L','R']){const el=document.querySelector(`[data-side="${s}"]`);if(!el)continue;el.classList.toggle('run',f.side===s);el.querySelector('b').textContent=clock(f.start?feedSecs(f,s):0)}const d=$('#feeddone');if(d)d.hidden=!timer.feed;const pb=$('#pumpbtn');if(pb){const pp=timer.pump;pb.classList.toggle('run',!!(pp&&pp.since));$('#pumpclock').textContent=clock(pp?pumpSecs(pp):0);$('#pumplbl').textContent=pp&&pp.since?'Pause timer':pp?'Resume timer':'Start timer';const sv=$('#sheet [data-act=save]');if(sv&&pp)sv.textContent='Stop and save';const ef=$('#sheet input[name=end]');if(ef&&pp&&pp.since&&document.activeElement!==ef)ef.value=toLocalInput(Date.now())}}
+function paintFeed(){const f=timer.feed||{};for(const s of['L','R']){const el=document.querySelector(`[data-side="${s}"]`);if(!el)continue;el.classList.toggle('run',f.side===s);el.querySelector('b').textContent=clock(f.start?feedSecs(f,s):0)}const d=$('#feeddone');if(d)d.hidden=!timer.feed;const pb=$('#pumpbtn');if(pb){const pp=timer.pump;pb.classList.toggle('run',!!(pp&&pp.since));$('#pumpclock').textContent=clock(pp?pumpSecs(pp):0);$('#pumplbl').textContent=pp&&pp.since?'Pause timer':pp?'Resume timer':'Start timer';const sv=$('#sheet [data-act=save]');if(sv&&pp)sv.textContent='Stop and save';const ef=$('#sheet input[name=t]'),mf=$('#sheet input[name=mins]');if(pp&&pp.since){if(ef&&document.activeElement!==ef)ef.value=toLocalInput(Date.now());if(mf&&document.activeElement!==mf)mf.value=Math.round(pumpSecs(pp)/60)}}}
 
 /* ---------- sheets ---------- */
 const F={
@@ -454,7 +454,7 @@ function logSheet(type,e){
   if(type==='breast')body=`${F.time('t','Started',t)}<div class="two">${F.num('lm','Left (minutes)',Math.round((e.l||0)/60),'1')}${F.num('rm','Right (minutes)',Math.round((e.r||0)/60),'1')}</div>${note}`;
   if(type==='bottle')body=`${F.time('t','Time',t)}${F.num('ml',`Amount (${uV()})`,inV(e?.ml))}${F.chips('kind','Milk',['Formula','Breast milk','Mixed'],e?.kind||ls.get('lastMilk','Formula'))}${note}`;
   if(type==='solids')body=`${F.time('t','Time',t)}${F.text('food','Food',e?.food)}${F.text('amount','How much (optional)',e?.amount)}${F.chips('reaction','Reaction',['Loved it','Okay','Refused','Possible reaction'],e?.reaction)}${note}`;
-  if(type==='pump'){const pp=timer.pump;body=`${e?'':`<button type="button" class="side" id="pumpbtn" data-act="pumptap" style="width:100%;margin-bottom:12px"><span id="pumplbl">${pp&&pp.since?'Pause timer':pp?'Resume timer':'Start timer'}</span><b id="pumpclock">${clock(pp?pumpSecs(pp):0)}</b></button>`}${F.time('t','Started',e?.t||pp?.start||now)}${F.time('end','Ended',e?.end||(pp?now:''))}${F.num('ml',`Amount (${uV()})`,inV(e?.ml))}${note}`}
+  if(type==='pump'){const pp=timer.pump;body=`${e?'':`<button type="button" class="side" id="pumpbtn" data-act="pumptap" style="width:100%;margin-bottom:12px"><span id="pumplbl">${pp&&pp.since?'Pause timer':pp?'Resume timer':'Start timer'}</span><b id="pumpclock">${clock(pp?pumpSecs(pp):0)}</b></button>`}${F.time('t','Ended',e?(e.end||e.t):now)}${F.num('mins','How long (minutes)',e?(Math.round((e.secs||((e.end||e.t)-e.t)/1000)/60)||''):(pp?Math.round(pumpSecs(pp)/60):''),'1')}<p class="sub" style="margin:-4px 0 12px">The start time is worked out from these.</p>${F.num('ml',`Amount (${uV()})`,inV(e?.ml))}${note}`}
   if(type==='sleep')body=`${F.time('t','Fell asleep',e?.t||now-60*6e4)}${F.time('end','Woke up',e?.end||now)}${note}`;
   if(type==='diaper')body=`${F.time('t','Time',t)}${F.chips('kind','Diaper',['Wet','Dirty','Both'],e?.kind||'Wet')}${note}`;
   if(type==='temp')body=`${F.time('t','Time',t)}<div class="seg">${['F','C'].map(u=>`<button type="button" data-act="tunit" data-u="${u}" aria-pressed="${tunit===u}">°${u}</button>`).join('')}</div>${F.num('c',`Temperature (${uT()})`,inT(e?.c),'0.1')}${F.chips('method','Taken',['Armpit','Ear','Forehead','Rectal','Mouth'],e?.method)}<div class="warn" id="fevernote" ${fever(e||{})?'':'hidden'}>This is a fever (38.0 °C / 100.4 °F or higher). For a baby under 3 months, call your doctor right away. If your baby is hard to wake, struggling to breathe, or you are worried, call emergency services.</div>${note}`;
@@ -464,7 +464,7 @@ function logSheet(type,e){
   sheet((e?'Edit ':'')+T[type].l,T[type].i,T[type].c,body,async fd=>{
     const tt=fromLocal(fd.get('t'));if(!isFinite(tt))return toast('Pick a time.');const n=txt(fd,'note');let o={type,t:tt,note:n};
     if(type==='breast'){const l=num(fd,'lm')||0,r=num(fd,'rm')||0;Object.assign(o,{l:l*60,r:r*60,end:tt+(l+r)*6e4})}
-    if(type==='pump'){const pp=timer.pump;let secs;let en=fromLocal(fd.get('end'));if(pp&&!e){const n=Date.now();if(fd.get('t')===toLocalInput(pp.start))o.t=pp.start;if(!isFinite(en)||Math.abs(en-n)<6e4)en=n;secs=Math.round(pumpSecs(pp))}if(isFinite(en)&&en<=o.t)return toast('End time must be after start time.');if(!(pp&&!e)&&isFinite(en))secs=Math.round((en-o.t)/1000);if(isFinite(en))o.end=en;else if(secs)o.end=o.t+secs*1000;if(secs)o.secs=secs;o.fromTimer=!!(pp&&!e)}
+    if(type==='pump'){const pp=timer.pump,live=!!(pp&&!e),n=Date.now(),m=num(fd,'mins');let secs;if(live&&Math.abs(tt-n)<12e4){o.end=n;secs=Math.round(pumpSecs(pp));if(m!=null&&m>0&&Math.abs(m*60-secs)>90)secs=Math.round(m*60)}else{if(m==null||m<=0)return toast('Add how many minutes.');secs=Math.round(m*60);o.end=tt}if(!(secs>0))return toast('Add how many minutes.');o.t=o.end-secs*1000;o.secs=secs;o.fromTimer=live}
     if(type==='bottle'||type==='pump'){o.ml=num(fd,'ml',toV);if(o.ml==null)return toast('Add the amount.');o.kind=txt(fd,'kind');if(o.kind)ls.set('lastMilk',o.kind)}
     if(type==='solids'){o.food=txt(fd,'food');o.amount=txt(fd,'amount');o.reaction=txt(fd,'reaction');if(!o.food)return toast('Add the food.')}
     if(type==='sleep'){o.end=fromLocal(fd.get('end'));if(!(o.end>tt))return toast('Wake time must be after sleep time.')}
