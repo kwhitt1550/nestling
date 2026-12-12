@@ -211,7 +211,7 @@ let viewDay=mid(Date.now()),gMetric='w',names={};
 const baby=()=>babies.find(b=>b.id===bid);
 const toast=(m)=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2600)};
 const status=m=>{$('#status').textContent=m||''};
-function events(){const out=[];for(const k in months)for(const e of months[k].docs.values())out.push(e);return out.sort((a,b)=>b.t-a.t)}
+function events(){const out=[];for(const k in months)for(const e of months[k].docs.values())if(e.type!=='sleep')out.push(e);return out.sort((a,b)=>b.t-a.t)}
 
 /* ---------- db wiring ---------- */
 let rq=0;const render=()=>{if(rq)return;rq=requestAnimationFrame(()=>{rq=0;draw()})};
@@ -285,7 +285,7 @@ function dayStats(d0){const d1=addDays(d0,1),ev=events();let feeds=0,ml=0,bm=0,s
  for(const e of ev){if(e.type==='sleep'){sl+=clip(e.t,e.end||Date.now(),d0,d1);continue}if(e.t<d0||e.t>=d1)continue;
   if(FEEDS.includes(e.type))feeds++;if(e.type==='bottle')ml+=e.ml||0;if(e.type==='breast')bm+=((e.l||0)+(e.r||0))/60;
   if(e.type==='diaper'){if(/wet|both/i.test(e.kind))wet++;if(/dirty|both/i.test(e.kind))dirty++}}
- if(timer.sleep)sl+=clip(timer.sleep,Date.now(),d0,d1);return{feeds,ml,bm,sl,wet,dirty}}
+ return{feeds,ml,bm,sl,wet,dirty}}
 
 /* ---------- views ---------- */
 function draw(){
@@ -298,7 +298,7 @@ function draw(){
   const v=$('#view');
   if(D&&!authed&&babiesReady){$('#who').innerHTML='<h1>Welcome</h1><p>Your baby logbook</p>';v.innerHTML=`<div class="card"><h2>Sign in</h2><p class="sub">Sign in with the Google account your family uses for Nestling. Only accounts on the family list can see or add entries.</p><button class="btn" data-act="signin">Sign in with Google</button></div>`;return}
   if(denied&&!b){v.innerHTML=`<div class="card"><h2>Not on the family list yet</h2><p class="sub">You're signed in as <b>${esc(me&&me.email)}</b>. Ask the parent who set up Nestling to add this email under Settings, then reopen the app.</p><button class="btn ghost" data-act="signout">Use a different account</button></div>`;return}
-  if(!b){v.innerHTML=babiesReady?`<div class="card"><h2>Start your logbook</h2><p class="sub">Add your baby to begin logging feeds, sleep, diapers, health and growth. You can add more babies later, and add a partner or caregiver by email in Settings so they can log too.</p><button class="btn" data-act="addbaby" ${authed?'':'disabled'}>Add a baby</button></div>`:`<div class="card empty">Opening your logbook…</div>`;return}
+  if(!b){v.innerHTML=babiesReady?`<div class="card"><h2>Start your logbook</h2><p class="sub">Add your baby to begin logging feeds, diapers, health and growth. You can add more babies later, and add a partner or caregiver by email in Settings so they can log too.</p><button class="btn" data-act="addbaby" ${authed?'':'disabled'}>Add a baby</button></div>`:`<div class="card empty">Opening your logbook…</div>`;return}
   v.innerHTML=({today:vToday,trends:vTrends,growth:vGrowth,health:vHealth,miles:vMiles}[tab]||vToday)();
   if(tab==='growth')drawGrowth();
   resolveNames(events().map(e=>e.by));
@@ -309,39 +309,37 @@ function ring(d0){
   const arc=(a,b,r)=>{const[x0,y0]=pt(a,r),[x1,y1]=pt(b,r);return`M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${(b-a)>DAY/2?1:0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`};
   let s=`<circle cx="120" cy="120" r="${R}" fill="none" stroke="var(--line)" stroke-width="16"/>`;
   for(let h=0;h<24;h++){const[x0,y0]=pt(d0+h*36e5,R+11),[x1,y1]=pt(d0+h*36e5,R+(h%6?14:17));s+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="var(--mute)" stroke-width="${h%6?1:2}"/>`}
-  const sl=ev.filter(e=>e.type==='sleep').map(e=>[e.t,e.end||Date.now()]);if(timer.sleep)sl.push([timer.sleep,Date.now()]);
+  const sl=[];
   for(const[a,b]of sl){const x=Math.max(a,d0),y=Math.min(b,d1);if(y-x>6e4)s+=`<path d="${arc(x,y,R)}" fill="none" stroke="var(--sleep)" stroke-width="16" stroke-linecap="round"/>`}
   for(const e of ev){if(e.t<d0||e.t>=d1)continue;if(FEEDS.includes(e.type)){const[x,y]=pt(e.t,R-22);s+=`<circle cx="${x}" cy="${y}" r="5.5" fill="var(--feed)"/>`}else if(e.type==='diaper'){const[x,y]=pt(e.t,R-36);s+=`<rect x="${x-4}" y="${y-4}" width="8" height="8" rx="2" fill="var(--diaper)"/>`}else if(T[e.type]?.c==='health'){const[x,y]=pt(e.t,R-36);s+=`<circle cx="${x}" cy="${y}" r="4" fill="var(--health)"/>`}}
   const now=Date.now();if(now>=d0&&now<d1){const[x,y]=pt(now,R+16),[x2,y2]=pt(now,R-46);s+=`<line x1="${x2}" y1="${y2}" x2="${x}" y2="${y}" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"/>`}
   const lbl=[[0,'12a'],[6,'6a'],[12,'12p'],[18,'6p']].map(([h,t])=>{const[x,y]=pt(d0+h*36e5,R+30);return`<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" font-size="11" font-weight="700" fill="var(--mute)">${t}</text>`}).join('');
   const st=dayStats(d0);
-  return`<svg class="ring" viewBox="-16 -16 272 272" role="img" aria-label="24-hour day clock with sleep, feeds and diapers">${s}${lbl}<text x="120" y="112" text-anchor="middle" font-size="26" font-weight="800" fill="var(--ink)">${dur(st.sl)}</text><text x="120" y="134" text-anchor="middle" font-size="12" font-weight="700" fill="var(--mute)">sleep this day</text></svg>`;
+  return`<svg class="ring" viewBox="-16 -16 272 272" role="img" aria-label="24-hour day clock with feeds and diapers">${s}${lbl}<text x="120" y="112" text-anchor="middle" font-size="26" font-weight="800" fill="var(--ink)">${st.feeds}</text><text x="120" y="134" text-anchor="middle" font-size="12" font-weight="700" fill="var(--mute)">feeds this day</text></svg>`;
 }
 function vToday(){
   const d0=viewDay,isToday=d0===mid(Date.now()),ev=events(),st=dayStats(d0);
   ensureMonth(mkey(d0));
   const lastFeed=ev.find(e=>FEEDS.includes(e.type)),lastDiaper=ev.find(e=>e.type==='diaper'),lastSleep=ev.find(e=>e.type==='sleep'&&e.end);
-  const sleepTxt=timer.sleep?`<b data-since="${timer.sleep}">${dur(Date.now()-timer.sleep)}</b><span>asleep</span>`:`<b data-since="${lastSleep?lastSleep.end:''}">${lastSleep?dur(Date.now()-lastSleep.end):'—'}</b><span>awake</span>`;
   let ban='';
   if(timer.feed){const f=timer.feed;ban+=`<button class="banner" style="background:#d9463a" data-act="log" data-type="breast">${ic('feed')} Feeding${f.side?' · '+(f.side==='L'?'left':'right'):' · paused'}<span class="t" data-feedtotal>${clock(feedSecs(f,'L')+feedSecs(f,'R'))}</span></button>`}
   if(timer.pump){const pp=timer.pump;ban+=`<button class="banner" style="background:#d9463a" data-act="log" data-type="pump">${ic('pump')} Pumping${pp.since?'':' · paused'}<span class="t" data-pumptotal>${clock(pumpSecs(pp))}</span></button>`}
-  if(timer.sleep)ban+=`<button class="banner" style="background:#5848d0" data-act="sleepstop">${ic('sleep')} Asleep since ${tm(timer.sleep)} · tap when awake<span class="t" data-since-clock="${timer.sleep}">${dur(Date.now()-timer.sleep)}</span></button>`;
-  const q=[['breast','Breast','feed'],['bottle','Bottle','bottle'],['pump','Pump','pump'],['sleepbtn',timer.sleep?'Wake up':'Sleep','sleep'],['diaper','Diaper','diaper'],['temp','Temp','temp'],['med','Medicine','med'],['more','More','note']];
+  if(false)ban+=`<button class="banner" style="background:#5848d0" data-act="sleepstop">${ic('sleep')} Asleep since ${tm(timer.sleep)} · tap when awake<span class="t" data-since-clock="${timer.sleep}">${dur(Date.now()-timer.sleep)}</span></button>`;
+  const q=[['breast','Breast','feed'],['bottle','Bottle','bottle'],['pump','Pump','pump'],['diaper','Diaper','diaper'],['temp','Temp','temp'],['med','Medicine','med'],['more','More','note']];
   const dayEv=ev.filter(e=>(e.t>=d0&&e.t<addDays(d0,1))||(e.type==='sleep'&&e.end&&e.end>d0&&e.t<d0));
   return`${ban}<div class="card"><div class="dayhead"><button class="nav" data-act="day" data-n="-1" aria-label="Previous day">‹</button><h2>${isToday?'Today':esc(new Date(d0).toLocaleDateString([],{weekday:'long',day:'numeric',month:'short'}))}</h2><button class="nav" data-act="day" data-n="1" aria-label="Next day" ${isToday?'disabled':''}>›</button></div>
   <div class="hero">${ring(d0)}<div class="since">
    <div class="sv"><b data-since="${lastFeed?lastFeed.t:''}">${lastFeed?dur(Date.now()-lastFeed.t):'—'}</b><span>since last feed</span></div>
-   <div class="sv">${sleepTxt}</div>
    <div class="sv"><b data-since="${lastDiaper?lastDiaper.t:''}">${lastDiaper?dur(Date.now()-lastDiaper.t):'—'}</b><span>since diaper</span></div></div></div>
-  <div class="totals"><div class="tot"><b>${st.feeds}</b><span>feeds</span></div><div class="tot"><b>${st.ml?U8.v(st.ml):Math.round(st.bm)+'m'}</b><span>${st.ml?'bottle':'nursing'}</span></div><div class="tot"><b>${st.wet}</b><span>wet</span></div><div class="tot"><b>${st.dirty}</b><span>dirty</span></div></div>
-  <div class="legend"><span><i style="background:var(--sleep)"></i>Sleep</span><span><i style="background:var(--feed)"></i>Feed</span><span><i style="background:var(--diaper)"></i>Diaper</span><span><i style="background:var(--health)"></i>Health</span></div></div>
+  <div class="totals"><div class="tot"><b>${st.feeds}</b><span>feeds</span></div><div class="tot"><b>${st.ml?U8.v(st.ml):Math.round(st.bm)+'m'}</b><span>${st.ml?'bottle':'nursing'}</span></div><div class="tot"><b>${st.wet}</b><span>pees</span></div><div class="tot"><b>${st.dirty}</b><span>poops</span></div></div>
+  <div class="legend"><span><i style="background:var(--feed)"></i>Feed</span><span><i style="background:var(--diaper)"></i>Diaper</span><span><i style="background:var(--health)"></i>Health</span></div></div>
   <div class="card"><h2>Log</h2><div class="quick">${q.map(([t,l,i])=>`<button class="qb ${t==='sleepbtn'&&timer.sleep?'on':''}" data-act="${t==='sleepbtn'?'sleepbtn':t==='more'?'more':'log'}" data-type="${t}" style="${t!=='sleepbtn'&&t!=='more'?`color:var(--${T[t].c})`:''}"><span style="color:var(--${t==='sleepbtn'?'sleep':t==='more'?'note':T[t].c})">${ic(i)}</span><span style="color:${t==='sleepbtn'&&timer.sleep?'#fff':'var(--ink)'}">${l}</span></button>`).join('')}</div></div>
   <div class="card"><h2>${isToday?"Today's":'That day’s'} timeline</h2>${dayEv.length?`<ul class="tl">${dayEv.map(item).join('')}</ul>`:`<p class="empty">Nothing logged ${isToday?'yet today':'that day'}. Use the buttons above.</p>`}</div>`;
 }
 function item(e){const t=T[e.type]||T.note;return`<li data-act="edit" data-id="${esc(e.id)}" data-key="${esc(e.key)}"><span class="tm">${tm(e.t)}</span><span class="dot" style="background:var(--${t.c})">${ic(t.i)}</span><span class="what"><b>${t.l}${fever(e)?'<span class="flag">Fever</span>':''}</b><span>${esc(summary(e))}${e.note?' · '+esc(e.note):''}${esc(byName(e.by))}</span></span></li>`}
 function vTrends(){
   const today=mid(Date.now()),days=[];for(let i=6;i>=0;i--)days.push(addDays(today,-i));
-  const ev=events(),sl=ev.filter(e=>e.type==='sleep').map(e=>[e.t,e.end||Date.now()]);if(timer.sleep)sl.push([timer.sleep,Date.now()]);
+  const ev=events(),sl=[];
   const lab=d=>new Date(d).toLocaleDateString([],{weekday:'short'});
   const strips=days.map(d0=>{const d1=addDays(d0,1),pc=x=>((x-d0)/DAY*100).toFixed(2);let h='';
    for(const[a,b]of sl){const x=Math.max(a,d0),y=Math.min(b,d1);if(y>x)h+=`<i class="s" style="left:${pc(x)}%;width:${((y-x)/DAY*100).toFixed(2)}%"></i>`}
@@ -350,11 +348,12 @@ function vTrends(){
   const stats=days.map(d=>({d,...dayStats(d)}));
   const bars=(key,fmt,col,title)=>{const mx=Math.max(1,...stats.map(s=>s[key]));return`<div class="card"><h2>${title}</h2><div class="bars">${stats.map(s=>`<div class="bar"><span class="sub">${lab(s.d)}</span><span class="tr"><i style="width:${(s[key]/mx*100).toFixed(1)}%;background:var(--${col})"></i></span><b>${fmt(s[key])}</b></div>`).join('')}</div></div>`};
   const past=stats.slice(0,6),avg=k=>past.reduce((a,s)=>a+s[k],0)/6;
-  return`<div class="card"><h2>Last 7 days</h2>${past.some(s=>s.sl||s.feeds||s.wet)?`<p class="sub">Average over the previous 6 full days: ${dur(avg('sl'))} sleep, ${avg('feeds').toFixed(1)} feeds and ${(avg('wet')).toFixed(1)} wet diapers a day.</p>`:''}
+  return`<div class="card"><h2>Last 7 days</h2>${past.some(s=>s.feeds||s.wet)?`<p class="sub">Average over the previous 6 full days: ${avg('feeds').toFixed(1)} feeds and ${(avg('wet')).toFixed(1)} pees a day.</p>`:''}
   <div class="week">${strips}<div class="hours"><span></span><div><span>12a</span><span>6a</span><span>12p</span><span>6p</span><span>12a</span></div></div></div>
-  <div class="legend"><span><i style="background:var(--sleep)"></i>Sleep</span><span><i style="background:var(--feed)"></i>Feed</span><span><i style="background:var(--diaper)"></i>Diaper</span></div></div>
-  ${bars('sl',v=>dur(v),'sleep','Sleep per day')}${bars('feeds',v=>v,'feed','Feeds per day')}${stats.some(s=>s.ml)?bars('ml',v=>v?U8.v(v):'—','feed','Bottle volume per day'):''}${bars('wet',v=>v,'diaper','Wet diapers per day')}${bars('dirty',v=>v,'diaper','Dirty diapers per day')}`;
+  <div class="legend"><span><i style="background:var(--feed)"></i>Feed</span><span><i style="background:var(--diaper)"></i>Diaper</span></div></div>
+  ${bars('feeds',v=>v,'feed','Feeds per day')}${stats.some(s=>s.ml)?bars('ml',v=>v?U8.v(v):'—','feed','Bottle volume per day'):''}${bars('wet',v=>v,'diaper','Pees per day')}${bars('dirty',v=>v,'diaper','Poops per day')}${diaperLog()}`;
 }
+function diaperLog(){const b=baby(),now=mid(Date.now()),ds=events().filter(e=>e.type==='diaper').map(e=>e.t);let start=mid(Math.min(now,...ds));if(b&&b.dob&&b.dob>start)start=mid(b.dob);for(let m=now;m>=start;m=addDays(m,-28))ensureMonth(mkey(m));ensureMonth(mkey(start));const rows=[];for(let d=now;d>=start&&rows.length<120;d=addDays(d,-1)){const s=dayStats(d);rows.push(`<tr><td>${d===now?'Today':esc(new Date(d).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'}))}</td><td class="n">${s.wet}</td><td class="n">${s.dirty}</td></tr>`)}return`<div class="card"><h2>Diaper log</h2><p class="sub">Pees and poops each day. "Both" counts as one of each.</p><table><thead><tr><th>Day</th><th class="n">Pees</th><th class="n">Poops</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`}
 function vGrowth(){
   const b=baby(),last=k=>[...growth].reverse().find(g=>g[k]!=null);
   const lw=last('kg'),ll=last('cm'),lh=last('head');
@@ -456,7 +455,7 @@ function logSheet(type,e){
   if(type==='solids')body=`${F.time('t','Time',t)}${F.text('food','Food',e?.food)}${F.text('amount','How much (optional)',e?.amount)}${F.chips('reaction','Reaction',['Loved it','Okay','Refused','Possible reaction'],e?.reaction)}${note}`;
   if(type==='pump'){const pp=timer.pump;body=`${e?'':`<button type="button" class="side" id="pumpbtn" data-act="pumptap" style="width:100%;margin-bottom:12px"><span id="pumplbl">${pp&&pp.since?'Pause timer':pp?'Resume timer':'Start timer'}</span><b id="pumpclock">${clock(pp?pumpSecs(pp):0)}</b></button>`}${F.time('t','Started',e?.t||pp?.start||now)}${F.time('end','Ended',e?.end||(pp?now:''))}${F.num('ml',`Amount (${uV()})`,inV(e?.ml))}${note}`}
   if(type==='sleep')body=`${F.time('t','Fell asleep',e?.t||now-60*6e4)}${F.time('end','Woke up',e?.end||now)}${note}`;
-  if(type==='diaper')body=`${F.time('t','Time',t)}${F.chips('kind','Diaper',['Wet','Dirty','Both','Dry'],e?.kind||'Wet')}${note}`;
+  if(type==='diaper')body=`${F.time('t','Time',t)}${F.chips('kind','Diaper',['Wet','Dirty','Both'],e?.kind||'Wet')}${note}`;
   if(type==='temp')body=`${F.time('t','Time',t)}<div class="seg">${['F','C'].map(u=>`<button type="button" data-act="tunit" data-u="${u}" aria-pressed="${tunit===u}">°${u}</button>`).join('')}</div>${F.num('c',`Temperature (${uT()})`,inT(e?.c),'0.1')}${F.chips('method','Taken',['Armpit','Ear','Forehead','Rectal','Mouth'],e?.method)}<div class="warn" id="fevernote" ${fever(e||{})?'':'hidden'}>This is a fever (38.0 °C / 100.4 °F or higher). For a baby under 3 months, call your doctor right away. If your baby is hard to wake, struggling to breathe, or you are worried, call emergency services.</div>${note}`;
   if(type==='med'){const prev=[...new Set(events().filter(x=>x.type==='med'&&x.name).map(x=>x.name))];body=`${F.time('t','Time given',t)}${F.text('name','Medicine',e?.name,'medlist')}<datalist id="medlist">${prev.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>${F.text('dose','Dose (e.g. 2.5 ml)',e?.dose)}${note}`}
   if(type==='symptom')body=`${F.time('t','Time',t)}${F.text('text','What did you notice?',e?.text)}${F.chips('severity','How bad',['Mild','Moderate','Severe'],e?.severity)}${note}`;
@@ -476,7 +475,7 @@ function logSheet(type,e){
     const ft=o.fromTimer;delete o.fromTimer;const ok=await saveEvent(o,e);if(ok&&ft){timer={...timer,pump:null};await setTimer(timer)}if(ok&&o.type==='temp'&&o.c>=38)toast('Saved. That reading is a fever.');else if(ok)toast('Saved');return ok&&!(o.type==='temp'&&o.c>=38&&!e&&false)
   },{del:e?async()=>delIn(`babies/${bid}/${e.key}/${e.id}`):null});
 }
-function moreSheet(){sheet('More to log','note','note',`<div class="quick">${['solids','sleep','symptom','note'].map(t=>`<button type="button" class="qb" data-act="log" data-type="${t}"><span style="color:var(--${T[t].c})">${ic(T[t].i)}</span>${t==='sleep'?'Past sleep':T[t].l}</button>`).join('')}<button type="button" class="qb" data-act="growth"><span style="color:var(--grow)">${ic('growth')}</span>Growth</button><button type="button" class="qb" data-act="record"><span style="color:var(--health)">${ic('record')}</span>Record</button><button type="button" class="qb" data-act="mile"><span style="color:var(--mile)">${ic('mile')}</span>Milestone</button></div>`,null,{noSave:true})}
+function moreSheet(){sheet('More to log','note','note',`<div class="quick">${['solids','symptom','note'].map(t=>`<button type="button" class="qb" data-act="log" data-type="${t}"><span style="color:var(--${T[t].c})">${ic(T[t].i)}</span>${t==='sleep'?'Past sleep':T[t].l}</button>`).join('')}<button type="button" class="qb" data-act="growth"><span style="color:var(--grow)">${ic('growth')}</span>Growth</button><button type="button" class="qb" data-act="record"><span style="color:var(--health)">${ic('record')}</span>Record</button><button type="button" class="qb" data-act="mile"><span style="color:var(--mile)">${ic('mile')}</span>Milestone</button></div>`,null,{noSave:true})}
 function growthSheet(g){sheet(g?'Edit measurement':'Add measurement','growth','grow',`${F.date('t','Date',g?.t||Date.now())}${F.num('kg',`Weight (${uW()})`,inW(g?.kg))}${F.num('cm',`Length (${uL()})`,inL(g?.cm))}${F.num('head',`Head circumference (${uL()}, optional)`,inL(g?.head))}${F.area('note','Note (optional)',g?.note)}`,async fd=>{const o={t:fromDate(fd.get('t')),kg:num(fd,'kg',toW),cm:num(fd,'cm',toL),head:num(fd,'head',toL),note:txt(fd,'note')};if(!isFinite(o.t))return toast('Pick a date.');if(o.kg==null&&o.cm==null&&o.head==null)return toast('Add at least one measurement.');return saveIn('growth',o,g)},{del:g?()=>delIn(`babies/${bid}/growth/${g.id}`):null})}
 function recordSheet(r){sheet(r?'Edit record':'Add health record','record','health',`${F.date('t','Date',r?.t||Date.now())}${F.chips('kind','Type',['Vaccine','Doctor visit','Allergy','Other'],{vaccine:'Vaccine',visit:'Doctor visit',allergy:'Allergy',other:'Other'}[r?.kind]||'Vaccine')}${F.text('title','What (e.g. vaccine name, reason for visit)',r?.title)}${F.area('note','Notes, doctor’s advice, next appointment',r?.note)}`,async fd=>{const k={Vaccine:'vaccine','Doctor visit':'visit',Allergy:'allergy',Other:'other'}[txt(fd,'kind')]||'other';const o={t:fromDate(fd.get('t')),kind:k,title:txt(fd,'title'),note:txt(fd,'note')};if(!o.title)return toast('Add what the record is.');return saveIn('records',o,r)},{del:r?()=>delIn(`babies/${bid}/records/${r.id}`):null})}
 function mileSheet(name,m){sheet(m?'Milestone':'Record a milestone','mile','mile',`${name&&MILES.includes(name)?`<p style="font-weight:800;font-size:18px;margin:0 0 4px">${esc(name)}</p>${devAge(name)?`<p class="sub" style="margin:0 0 10px">Most babies do this by ${ageLbl(devAge(name))} (CDC and AAP).</p>`:''}<input type="hidden" name="name" value="${esc(name)}">`:F.text('name','Milestone',m?.name||name)}${F.date('t','Date it happened',m?.t||Date.now())}${F.area('note','Memory or note (optional)',m?.note)}`,async fd=>{const o={name:txt(fd,'name'),t:fromDate(fd.get('t')),note:txt(fd,'note')};if(!o.name)return toast('Name the milestone.');return saveIn('miles',o,m)},{del:m?()=>delIn(`babies/${bid}/miles/${m.id}`):null})}
