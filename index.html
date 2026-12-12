@@ -81,9 +81,10 @@ main{max-width:760px;margin:0 auto;padding:16px max(4vw,14px)}
 .btn.ghost{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
 .btn.danger{background:none;color:var(--health);border:1px solid var(--line)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:5}
-.tabs button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:700;color:var(--mute);min-height:52px;border-radius:12px}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:6px 2px calc(6px + env(safe-area-inset-bottom));z-index:5}
+.tabs button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--mute);min-height:52px;padding:0;border-radius:12px}
 .tabs button[aria-current=page]{color:var(--accent)}
+.cphotos{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.cphotos img,.cphotos .ph{width:84px;height:84px;object-fit:cover;border-radius:10px;background:var(--bg);border:1px solid var(--line);cursor:pointer}.cphotos label{position:relative;display:block}.cphotos label input{position:absolute;top:4px;left:4px;width:20px;height:20px}.cbox{border-top:1px solid var(--line);padding:12px 4px;cursor:pointer}.cbox:first-of-type{border-top:0}.cbox b{display:block}.cbox .tag{font-size:12px;font-weight:800;border-radius:99px;padding:2px 8px;margin-left:6px;background:var(--health);color:#fff;vertical-align:2px}.cbox .tag.ok{background:var(--grow)}
 .week{display:grid;gap:6px}
 .wrow{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:center}
 .wrow .lbl{font-size:13px;font-weight:700;color:var(--mute)}
@@ -166,7 +167,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--mute);min-height:44px
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const P={feed:'M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z',bottle:'M9 2h6M10 2v3L8 8v12a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V8l-2-3V2M8 12h8',solids:'M12 3c2.2 0 3.5 2 3.5 4.5S14 11 12 11s-3.5-1-3.5-3.5S9.8 3 12 3zM12 11v10',pump:'M7 4h10v4l-3 3v9h-4v-9L7 8z',sleep:'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',diaper:'M3 7h18v3c0 5-4 9-9 9s-9-4-9-9zM8 7v3M16 7v3',temp:'M10 4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0zM12 9v7',med:'M4.5 13.5l9-9a4.24 4.24 0 0 1 6 6l-9 9a4.24 4.24 0 0 1-6-6zM9 9l6 6',symptom:'M3 12h4l2-4 3 8 2-4h7',note:'M5 4h14v16H5zM8 9h8M8 13h8M8 17h5',growth:'M4 20V4M4 20h16M7 16l4-5 3 3 5-7',record:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 9v6M9 12h6',mile:'M12 3l2.7 5.6 6.3.9-4.5 4.4 1 6.1L12 17l-5.5 3 1-6.1L3 9.5l6.3-.9z',gear:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1',trends:'M4 20h16M7 16v-5M12 16V6M17 16V8',today:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',check:'M5 12l5 5 9-10'};
+const P={concern:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 8v5M12 16h.01',feed:'M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z',bottle:'M9 2h6M10 2v3L8 8v12a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V8l-2-3V2M8 12h8',solids:'M12 3c2.2 0 3.5 2 3.5 4.5S14 11 12 11s-3.5-1-3.5-3.5S9.8 3 12 3zM12 11v10',pump:'M7 4h10v4l-3 3v9h-4v-9L7 8z',sleep:'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',diaper:'M3 7h18v3c0 5-4 9-9 9s-9-4-9-9zM8 7v3M16 7v3',temp:'M10 4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0zM12 9v7',med:'M4.5 13.5l9-9a4.24 4.24 0 0 1 6 6l-9 9a4.24 4.24 0 0 1-6-6zM9 9l6 6',symptom:'M3 12h4l2-4 3 8 2-4h7',note:'M5 4h14v16H5zM8 9h8M8 13h8M8 17h5',growth:'M4 20V4M4 20h16M7 16l4-5 3 3 5-7',record:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 9v6M9 12h6',mile:'M12 3l2.7 5.6 6.3.9-4.5 4.4 1 6.1L12 17l-5.5 3 1-6.1L3 9.5l6.3-.9z',gear:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1',trends:'M4 20h16M7 16v-5M12 16V6M17 16V8',today:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',check:'M5 12l5 5 9-10'};
 const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 const T={breast:{l:'Breastfeed',i:'feed',c:'feed'},bottle:{l:'Bottle',i:'bottle',c:'feed'},solids:{l:'Solids',i:'solids',c:'feed'},pump:{l:'Pumping',i:'pump',c:'feed'},sleep:{l:'Sleep',i:'sleep',c:'sleep'},diaper:{l:'Diaper',i:'diaper',c:'diaper'},temp:{l:'Temperature',i:'temp',c:'health'},med:{l:'Medicine',i:'med',c:'health'},symptom:{l:'Symptom',i:'symptom',c:'health'},note:{l:'Note',i:'note',c:'note'}};
 const FEEDS=['breast','bottle','solids'];
@@ -206,7 +207,7 @@ const clip=(a,b,s,e)=>Math.max(0,Math.min(b,e)-Math.max(a,s));
 
 /* ---------- state ---------- */
 let D=null,uid=null,me=null,canWrite=true,access=null;
-let babies=[],babiesReady=false,months={},timer={},timerReady=false,growth=[],records=[],miles=[],subs=[];
+let babies=[],babiesReady=false,months={},timer={},timerReady=false,growth=[],records=[],miles=[],concerns=[],subs=[];
 let viewDay=mid(Date.now()),gMetric='w',names={},tlF='all';
 const TLF=[['all','All',null],['feed','Feeds',['breast','bottle','solids']],['pump','Pump',['pump']],['diaper','Diaper',['diaper']],['health','Health',['temp','med','symptom']],['note','Notes',['note']]];
 const baby=()=>babies.find(b=>b.id===bid);
@@ -239,13 +240,13 @@ async function start(){
 async function signIn(){const A=firebase.auth(),p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});const mobile=matchMedia('(display-mode: standalone)').matches||navigator.standalone||/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);try{if(mobile)await A.signInWithRedirect(p);else await A.signInWithPopup(p)}catch(e){if(e&&/popup/.test(e.code||''))await A.signInWithRedirect(p);else toast('Sign-in failed. Try again.')}}
 function pick(id){
   if(id===bid&&subs.length)return render();
-  subs.forEach(u=>u());subs=[];months={};timer={};timerReady=false;growth=[];records=[];miles=[];
+  subs.forEach(u=>u());subs=[];months={};timer={};timerReady=false;growth=[];records=[];miles=[];concerns=[];
   bid=id;ls.set('baby',id);viewDay=mid(Date.now());
   if(!id||!D)return render();
   const base=`babies/${id}`;
   subs.push(D.doc(base+'/state/timer').onSnapshot(s=>{const d=s.exists?{...s.data()}:{};timerReady=true;if(!s.metadata.hasPendingWrites&&(d.at||0)<tLocal)return;timer=d;render();if($('#ov').classList.contains('open'))paintFeed()},()=>{timerReady=true}));setTimeout(()=>{if(bid===id)timerReady=true},4000);
   const list=(name,set)=>subs.push(D.collection(`${base}/${name}`).onSnapshot(s=>{set(s.docs.map(d=>({...d.data(),id:d.id})));render()},()=>{}));
-  list('growth',v=>growth=v.sort((a,b)=>a.t-b.t));list('records',v=>records=v.sort((a,b)=>b.t-a.t));list('miles',v=>miles=v);
+  list('growth',v=>growth=v.sort((a,b)=>a.t-b.t));list('records',v=>records=v.sort((a,b)=>b.t-a.t));list('miles',v=>miles=v);list('concerns',v=>concerns=v.sort((a,b)=>b.t-a.t));
   ensureMonth(mkey(Date.now()));ensureMonth(mkey(addDays(mid(Date.now()),-8)));
   render();
 }
@@ -294,13 +295,13 @@ function draw(){
   const b=baby();
   $('#babies').innerHTML=babies.length>1?babies.map(x=>`<button class="bchip" data-act="pick" data-id="${esc(x.id)}" aria-pressed="${x.id===bid}">${esc(x.name)}</button>`).join(''):'';
   $('#who').innerHTML=b?`<h1>${esc(b.name)}</h1><p>${esc(ageText(b.dob))}</p>`:`<h1>${babiesReady?'Welcome':'Loading…'}</h1>`;
-  const tabsDef=[['today','Today','today'],['trends','Patterns','trends'],['growth','Growth','growth'],['health','Health','record'],['miles','Milestones','mile']];
+  const tabsDef=[['today','Today','today'],['trends','Patterns','trends'],['growth','Growth','growth'],['health','Health','record'],['concerns','Concerns','concern'],['miles','Milestones','mile']];
   $('#tabs').innerHTML=tabsDef.map(([k,l,i])=>`<button data-act="tab" data-tab="${k}" ${tab===k?'aria-current="page"':''}>${ic(i)}${l}</button>`).join('');
   const v=$('#view');
   if(D&&!authed&&babiesReady){$('#who').innerHTML='<h1>Welcome</h1><p>Your baby logbook</p>';v.innerHTML=`<div class="card"><h2>Sign in</h2><p class="sub">Sign in with the Google account your family uses for Nestling. Only accounts on the family list can see or add entries.</p><button class="btn" data-act="signin">Sign in with Google</button></div>`;return}
   if(denied&&!b){v.innerHTML=`<div class="card"><h2>Not on the family list yet</h2><p class="sub">You're signed in as <b>${esc(me&&me.email)}</b>. Ask the parent who set up Nestling to add this email under Settings, then reopen the app.</p><button class="btn ghost" data-act="signout">Use a different account</button></div>`;return}
   if(!b){v.innerHTML=babiesReady?`<div class="card"><h2>Start your logbook</h2><p class="sub">Add your baby to begin logging feeds, diapers, health and growth. You can add more babies later, and add a partner or caregiver by email in Settings so they can log too.</p><button class="btn" data-act="addbaby" ${authed?'':'disabled'}>Add a baby</button></div>`:`<div class="card empty">Opening your logbook…</div>`;return}
-  v.innerHTML=({today:vToday,trends:vTrends,growth:vGrowth,health:vHealth,miles:vMiles}[tab]||vToday)();
+  v.innerHTML=({today:vToday,trends:vTrends,growth:vGrowth,health:vHealth,concerns:vConcerns,miles:vMiles}[tab]||vToday)();
   if(tab==='growth')drawGrowth();
   resolveNames(events().map(e=>e.by));
 }
@@ -392,6 +393,28 @@ function vHealth(){
   ${h.length?`<ul class="tl">${h.map(e=>item(e).replace('<span class="tm">',`<span class="tm">${new Date(e.t).toLocaleDateString([],{day:'numeric',month:'short'})}<br>`)).join('')}</ul>`:'<p class="empty">No temperatures, medicines or symptoms logged in the last few weeks.</p>'}</div>
   <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Records</h2><button class="btn" data-act="record">Add record</button></div>
   ${records.length?`<table class="stack"><thead><tr><th>Date</th><th>Type</th><th>Details</th></tr></thead><tbody>${records.map(r=>`<tr class="click" data-act="record" data-id="${esc(r.id)}"><td style="white-space:nowrap">${dstr(r.t)}</td><td>${esc(kinds[r.kind]||r.kind)}</td><td><b>${esc(r.title)}</b>${r.note?`<br><span class="sub">${esc(r.note)}</span>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">Keep vaccines, doctor visits and allergies here so they are easy to find at appointments.</p>'}</div>`;
+}
+function vConcerns(){
+  const open=concerns.filter(c=>c.status!=='resolved'),done=concerns.filter(c=>c.status==='resolved');
+  const card=c=>`<div class="cbox" data-act="concern" data-id="${esc(c.id)}"><span class="sub">${dstr(c.t)} · ${tm(c.t)}${esc(byName(c.by))}</span><b>${esc(c.title||'Concern')}<span class="tag ${c.status==='resolved'?'ok':''}">${c.status==='resolved'?'Resolved':'Open'}</span></b>${c.text?`<span class="sub" style="white-space:pre-wrap">${esc(c.text)}</span>`:''}${(c.photos||[]).length?`<div class="cphotos">${c.photos.map(p=>photoTag(p)).join('')}</div>`:''}</div>`;
+  return`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Concerns</h2><button class="btn" data-act="concern">Add concern</button></div><p class="sub">Note anything you want to watch or ask the pediatrician about, like a rash or spit-up, with photos. Only people on your family list can see these.</p>
+  ${open.length?open.map(card).join(''):'<p class="empty">No open concerns.</p>'}</div>
+  ${done.length?`<div class="card"><h2>Resolved</h2>${done.map(card).join('')}</div>`:''}`;
+}
+const photoCache={};
+function photoTag(id){const d=photoCache[id];if(d===undefined&&D&&bid){photoCache[id]=null;D.doc(`babies/${bid}/photos/${id}`).get().then(s=>{photoCache[id]=s.exists?s.data().data:'';render()}).catch(()=>{delete photoCache[id]})}return d?`<img src="${d}" alt="Concern photo" data-act="photo" data-pid="${esc(id)}">`:`<span class="ph"></span>`}
+function shrinkPhoto(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);let max=1400,q=0.75,out='';for(let i=0;i<8;i++){const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length<700000)break;if(q>0.5)q-=0.1;else max=Math.round(max*0.8)}res(out)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('That photo could not be read.'))};im.src=u})}
+let cPending=[];
+function paintPending(){const box=$('#cpend');if(box)box.innerHTML=cPending.map((d,i)=>`<label><img src="${d}" alt="New photo"><input type="checkbox" checked data-pend="${i}" aria-label="Keep this photo"></label>`).join('')}
+function concernSheet(c){cPending=[];
+  sheet(c?'Concern':'Add a concern','concern','health',`${F.text('title','What is it? (e.g. rash on cheek)',c?.title)}${F.time('t','When',c?.t||Date.now())}${F.area('text','Details, what you noticed, questions for the doctor',c?.text)}${F.chips('status','Status',['Open','Resolved'],c?.status==='resolved'?'Resolved':'Open')}
+  ${(c?.photos||[]).length?`<div class="fld"><span>Photos (untick to remove)</span><div class="cphotos">${c.photos.map(p=>`<label>${photoTag(p)}<input type="checkbox" name="keep" value="${esc(p)}" checked aria-label="Keep this photo"></label>`).join('')}</div></div>`:''}
+  <label class="fld"><span>Add photos</span><input type="file" name="photos" accept="image/*" multiple></label><div class="cphotos" id="cpend"></div>`,
+  async fd=>{const o={title:txt(fd,'title'),t:fromLocal(fd.get('t')),text:txt(fd,'text'),status:txt(fd,'status')==='Resolved'?'resolved':'open',at:Date.now()};if(!o.title&&!o.text)return toast('Add what the concern is.');if(!isFinite(o.t))return toast('Pick a time.');
+   if(!D)return false;try{const ref=c?D.doc(`babies/${bid}/concerns/${c.id}`):D.collection(`babies/${bid}/concerns`).doc();const keep=fd.getAll('keep');const gone=(c?.photos||[]).filter(p=>!keep.includes(p));const add=cPending.filter((d,i)=>{const x=$(`#cpend input[data-pend="${i}"]`);return !x||x.checked});
+    const ids=[];for(const d of add){const pr=D.collection(`babies/${bid}/photos`).doc();photoCache[pr.id]=d;ids.push(pr.id);await pr.set({data:d,t:Date.now(),concern:ref.id,by:uid??null})}
+    o.photos=[...keep,...ids];o.by=c?.by??uid??null;ref.set(o).catch(err);gone.forEach(p=>D.doc(`babies/${bid}/photos/${p}`).delete().catch(()=>{}));cPending=[];return true}catch(e){err(e);return false}},
+  {del:c&&(async()=>{(c.photos||[]).forEach(p=>D.doc(`babies/${bid}/photos/${p}`).delete().catch(()=>{}));return delIn(`babies/${bid}/concerns/${c.id}`)})});
 }
 function vMiles(){
   const b=baby(),done=new Map(miles.map(m=>[m.name,m]));const custom=miles.filter(m=>!MILES.includes(m.name));
@@ -509,6 +532,8 @@ document.addEventListener('click',async ev=>{
   else if(a==='edit'){const e=months[el.dataset.key]?.docs.get(el.dataset.id);if(e)logSheet(e.type,e)}
   else if(a==='growth')growthSheet(growth.find(g=>g.id===el.dataset.id));
   else if(a==='record')recordSheet(records.find(r=>r.id===el.dataset.id));
+  else if(a==='concern')concernSheet(concerns.find(c=>c.id===el.dataset.id));
+  else if(a==='photo'){const d=photoCache[el.dataset.pid];if(d&&!$('#ov').classList.contains('open')){sheet('Photo','concern','health',`<img src="${d}" alt="Concern photo" style="width:100%;border-radius:12px">`,null,{noSave:true})}}
   else if(a==='mile'){const m=miles.find(x=>x.id===el.dataset.id);mileSheet(el.dataset.name,m)}
   else if(a==='gm'){gMetric=el.dataset.m;render()}
   else if(a==='settings')settingsSheet();
@@ -534,6 +559,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 async function doSave(b){if(!onSubmit||doSave.busy)return;doSave.busy=1;if(b)b.disabled=true;try{const ok=await onSubmit(new FormData($('#sheet')));if(ok)closeSheet()}finally{doSave.busy=0;if(b)b.disabled=false}}
 $('#sheet').addEventListener('submit',e=>e.preventDefault());
 $('#sheet').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();doSave($('#sheet [data-act=save]'))}});
+$('#sheet').addEventListener('change',async e=>{if(e.target.name!=='photos')return;const fs=[...e.target.files];e.target.value='';for(const f of fs){try{cPending.push(await shrinkPhoto(f));paintPending()}catch(x){toast(x.message)}}});
 $('#sheet').addEventListener('input',e=>{if(e.target.name==='c'){const v=parseFloat(e.target.value),n=$('#fevernote');if(n)n.hidden=!(isFinite(v)&&toT(v)>=38)}});
 setInterval(()=>{
   for(const el of document.querySelectorAll('[data-since]')){const v=+el.dataset.since;if(v)el.textContent=dur(Date.now()-v)}
