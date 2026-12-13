@@ -319,6 +319,17 @@ function ring(d0){
   const st=dayStats(d0);
   return`<svg class="ring" viewBox="-16 -16 272 272" role="img" aria-label="24-hour day clock with feeds and diapers">${s}${lbl}<text x="120" y="112" text-anchor="middle" font-size="26" font-weight="800" fill="var(--ink)">${st.feeds}</text><text x="120" y="134" text-anchor="middle" font-size="12" font-weight="700" fill="var(--mute)">feeds this day</text></svg>`;
 }
+function targets(d0,isToday){const b=baby();if(!b||!b.dob)return'';const now=Date.now(),ref=isToday?now:addDays(d0,1)-1,dol=Math.floor((ref-mid(b.dob))/DAY)+1;if(dol<1)return'';
+ const from=isToday?now-DAY:d0,to=isToday?now+1:addDays(d0,1);let ml=0,wet=0;for(const e of events()){if(e.t<from||e.t>=to)continue;if(e.type==='bottle')ml+=e.ml||0;if(e.type==='diaper'&&/wet|both/i.test(e.kind||''))wet++}
+ const g=[...growth].reverse().find(x=>x.kg);let lo,hi,basis;
+ if(dol<=7){[lo,hi]=[[30,60],[80,150],[180,300],[250,400],[350,550],[350,550],[350,550]][dol-1];basis=`day ${dol} of life`}
+ else if(g){lo=Math.min(960,Math.round(g.kg*14)*10);hi=Math.min(960,Math.round(g.kg*17)*10);basis=`weight ${U8.w(g.kg)}`}
+ else{[lo,hi]=dol<=30?[450,750]:[700,950];basis='age (add a weight in Growth for a closer estimate)'}
+ const wt=Math.min(6,dol),n=v=>U8.v(v).replace(/ [a-z]+$/,''),unit=U8.v(1).replace(/^[\d.]+ /,'');
+ const row=(lbl,val,goal,txt,col)=>{const ok=val>=goal;return`<div style="margin-top:12px"><div class="row" style="justify-content:space-between;font-size:14px"><b>${lbl}</b><span><b style="color:${ok?'var(--grow)':'var(--ink)'}">${txt}</b></span></div><div class="tr" style="height:12px;background:var(--bg);border-radius:6px;overflow:hidden;margin-top:6px"><i style="display:block;height:100%;width:${Math.min(100,goal?val/goal*100:0).toFixed(1)}%;background:var(--${ok?'grow':col});border-radius:6px"></i></div></div>`};
+ return`<div class="card"><h2>Daily targets</h2><p class="sub" style="margin:0">${isToday?'Last 24 hours':'That day'} · based on ${esc(basis)}</p>
+ ${row('Milk from bottles',ml,lo,`${n(ml)} of ${n(lo)}–${n(hi)} ${unit}`,'feed')}${row('Wet diapers',wet,wt,`${wet} of ${wt}${dol>=6?'+':''}`,'diaper')}
+ <p class="sub" style="margin:12px 0 0">Breastfeeds aren't measured in ml, so they aren't counted in the milk total. Wet diapers include "Both". These are general ranges from pediatric guidance (AAP), not medical advice. Call ${esc(b.name)}'s doctor if you're worried, especially if wet diapers drop below the target.</p></div>`}
 function vToday(){
   const d0=viewDay,isToday=d0===mid(Date.now()),ev=events(),st=dayStats(d0);
   ensureMonth(mkey(d0));
@@ -336,6 +347,7 @@ function vToday(){
   <div class="totals"><div class="tot"><b>${st.feeds}</b><span>feeds</span></div><div class="tot"><b>${st.ml?U8.v(st.ml):Math.round(st.bm)+'m'}</b><span>${st.ml?'bottle':'nursing'}</span></div><div class="tot"><b>${U8.v(st.pml)}</b><span>pumped</span></div><div class="tot"><b>${st.wet}</b><span>pees</span></div><div class="tot"><b>${st.dirty}</b><span>poops</span></div></div>
   <div class="legend"><span><i style="background:var(--feed)"></i>Feed</span><span><i style="background:var(--diaper)"></i>Diaper</span><span><i style="background:var(--health)"></i>Health</span></div></div>
   <div class="card"><h2>Log</h2><div class="quick">${q.map(([t,l,i])=>`<button class="qb ${t==='sleepbtn'&&timer.sleep?'on':''}" data-act="${t==='sleepbtn'?'sleepbtn':t==='more'?'more':'log'}" data-type="${t}" style="${t!=='sleepbtn'&&t!=='more'?`color:var(--${T[t].c})`:''}"><span style="color:var(--${t==='sleepbtn'?'sleep':t==='more'?'note':T[t].c})">${ic(i)}</span><span style="color:${t==='sleepbtn'&&timer.sleep?'#fff':'var(--ink)'}">${l}</span></button>`).join('')}</div></div>
+  ${targets(d0,isToday)}
   <div class="card"><h2>${isToday?"Today's":'That day’s'} timeline</h2>${dayEv.length?`<div class="seg" role="group" aria-label="Filter timeline">${TLF.filter(([k,,ts])=>!ts||dayEv.some(e=>ts.includes(e.type))||k===tlF).map(([k,l,ts])=>`<button type="button" data-act="tlf" data-f="${k}" aria-pressed="${tlF===k}">${l} ${ts?dayEv.filter(e=>ts.includes(e.type)).length:dayEv.length}</button>`).join('')}</div>`:''}${(()=>{const ts=(TLF.find(x=>x[0]===tlF)||TLF[0])[2],fe=ts?dayEv.filter(e=>ts.includes(e.type)):dayEv;return fe.length?`${tlF==='pump'?`<p class="sub">${st.pumps} pump${st.pumps===1?'':'s'} · <b>${U8.v(st.pml)}</b> total</p>`:''}<ul class="tl">${fe.map(item).join('')}</ul>`:dayEv.length?`<p class="empty">Nothing of this kind ${isToday?'yet today':'that day'}.</p>`:`<p class="empty">Nothing logged ${isToday?'yet today':'that day'}. Use the buttons above.</p>`})()}</div>`;
 }
 function item(e){const t=T[e.type]||T.note;return`<li data-act="edit" data-id="${esc(e.id)}" data-key="${esc(e.key)}"><span class="tm">${tm(e.t)}</span><span class="dot" style="background:var(--${t.c})">${ic(t.i)}</span><span class="what"><b>${t.l}${fever(e)?'<span class="flag">Fever</span>':''}</b><span>${esc(summary(e))}${e.note?' · '+esc(e.note):''}${esc(byName(e.by))}</span></span></li>`}
